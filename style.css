@@ -123,11 +123,7 @@ body { margin: 0; background: var(--ink); color: var(--paper); font: 1rem/1.55 v
 .kicker {
   margin: 0 0 1.55rem;
   color: var(--amber);
-  display: flex;
-  align-items: center;
-  gap: 14px;
 }
-.kicker::before { content: ""; width: 42px; height: 1px; background: currentColor; }
 h1, #method h2, #sources h2, #method h3 {
   font: 400 clamp(64px, 7.2vw, 116px)/.96 var(--serif);
   letter-spacing: -.045em;

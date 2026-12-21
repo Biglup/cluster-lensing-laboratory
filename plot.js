@@ -33,6 +33,34 @@ function ringRadius(a, b) {
   return (2 / 3) * (a * a + a * b + b * b) / (a + b);
 }
 
+/** Compare the same four cumulative apertures in both modes, without fitting their errors. */
+export function apertureFigure(profile, comparison, view) {
+  const { radii, masses, errors, data } = profile;
+  const radius = 'Aperture radius';
+  const angle = i => data.apertures[i].arcsec + '″';
+  if (view === 'residual') {
+    return {
+      title: 'Model minus CLASH', unit: 'quoted errors', radius, radii,
+      series: [{ label: 'Difference / error', color: cyan, values: comparison.residuals.map(center => ({ center })) }],
+      fields: ['Sky radius'], extra: i => [angle(i)],
+      note: 'Zero means the projected masses agree. Negative values mean the model falls below the estimate. The apertures overlap and model uncertainty is omitted. These differences are descriptive.',
+    };
+  }
+  const series = [{
+    label: 'CLASH estimate', color: cyan,
+    values: masses.map((center, i) => ({ center, lo: center - errors[i], hi: center + errors[i] })),
+  }];
+  if (view === 'comparison') {
+    series.push({ label: 'NFW model', color: amber, values: comparison.projected.map(center => ({ center })) });
+  }
+  return {
+    title: 'Projected aperture mass', unit: massUnit, radius, radii, series,
+    fields: ['Sky radius', 'Quoted error'], extra: i => [angle(i), format(errors[i])],
+    note: 'Each estimate includes all projected mass inside that circle. Bars show the quoted errors.' +
+      (view === 'comparison' ? ' The dashed line connects the four predictions of the fixed halo model.' : ''),
+  };
+}
+
 /** Build the figure, inspector and table from the same unrounded quantities. */
 export function figure(profile, result, truth, view) {
   const { edges } = profile;
@@ -143,14 +171,14 @@ export function plot(svg, model, view) {
       const points = [...line('lo'), ...line('hi').reverse()];
       parts.push(`<polygon points="${points.join(' ')}" fill="${color}" fill-opacity=".16"/>`);
     }
-    if (bands || gain) {
+    if (bands || gain || (view === 'comparison' && color === amber)) {
       parts.push(`<polyline points="${line('center').join(' ')}" fill="none" stroke="${color}" stroke-width="2"
         stroke-dasharray="${color === paper ? '3 5' : color === amber ? '8 4' : 'none'}"/>`);
     }
     values.forEach((v, i) => {
       const px = positions[i];
       const py = y.at(v.center);
-      if (!bands && !gain) {
+      if (!bands && v.hi != null && v.lo != null) {
         parts.push(`<path stroke="${color}" stroke-width="1.6" d="M${px} ${y.at(v.hi)}V${y.at(v.lo)}
           M${px - 5} ${y.at(v.hi)}h10 M${px - 5} ${y.at(v.lo)}h10"/>`);
       }

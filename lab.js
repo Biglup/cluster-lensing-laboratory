@@ -6,7 +6,9 @@
 
 import { score } from './vendor/index.js';
 import { readProfile } from './profile.js';
-import { figure, format, percent, plot } from './plot.js';
+import { compareApertures, prepareApertures } from './a2261.js';
+import { createNavigation } from './navigation.js';
+import { apertureFigure, figure, format, percent, plot } from './plot.js';
 
 /** Find a laboratory control. */
 const el = id => document.getElementById('lab-' + id);
@@ -26,8 +28,8 @@ function control(id, kind) {
 document.getElementById('laboratory').innerHTML = `
   <header>
     <span class="eyebrow">Interactive laboratory</span>
-    <h2>Reconstruct the mass profile</h2>
-    <p>Fit the same cluster twice. Start with lensing alone, then include projected escape velocities. The examples use synthetic measurements, independent of the Hubble image above.</p>
+    <h2>Explore the mass profile</h2>
+    <p>Compare fits with and without projected escape velocities on synthetic data, or explore published Hubble measurements of <button id="lab-observe">Abell 2261</button>.</p>
   </header>
   <div class="workbench">
     <div class="controls">
@@ -35,6 +37,7 @@ document.getElementById('laboratory').innerHTML = `
       <select id="lab-profile">
         <option value="weak">Synthetic · Weak lensing + velocities</option>
         <option value="full">Synthetic · Full set with apertures</option>
+        <option value="a2261">Observed · Abell 2261 (HST)</option>
         <option value="custom">Import calibrated JSON…</option>
       </select>
       <input hidden type="file" id="lab-file" aria-label="Calibrated profile" accept=".json,application/json">
@@ -42,14 +45,23 @@ document.getElementById('laboratory').innerHTML = `
         <p id="lab-source"></p>
         <p id="lab-dimensions"></p>
       </div>
-      <details>
+      <div id="lab-observations" hidden>
+        <p>Move the plot slider to see each aperture on the Hubble image. The masses come from CLASH strong-lensing models. This dataset lacks the shear, counts and escape amplitudes needed for a joint fit.</p>
+        <details>
+          <summary>About the comparison</summary>
+          <p>We project a spherical Navarro, Frenk and White (NFW) halo using the central values in <a href="https://arxiv.org/html/2505.04694v2#S6.SS2">Umetsu et al. (2025), Section VI.2</a>. M200c is 17.1 × 10^14 solar masses/h and c200c is 3.43.</p>
+          <p>The 2016 table lists z = 0.224. We use z = 0.225 and the 2025 cosmology for physical radii. Masses and errors are multiplied by 0.07 to convert from 10^13 solar masses/h70 to 10^14 solar masses/h.</p>
+          <a href="./data/a2261.json" download>Download measurements</a>
+        </details>
+      </div>
+      <details id="lab-format">
         <summary>Input format and units</summary>
         <p>Supply [value, final standard error] pairs. This implementation assumes independent Gaussian errors. Include projection scatter once in velocity errors, following <a href="https://arxiv.org/html/2505.04694v2#S4.SS4">Section IV.4</a>. The solver uses the errors you supply.</p>
         <p>Use physical radii in Mpc/h, dimensionless shear, counts per arcmin², amplitudes in km/s and aperture masses in 10^14 solar masses/h. Here h is H₀ divided by 100 km/s/Mpc.</p>
         <p>Give calibration bounds for both source efficiencies, unlensed counts and count slope. Set fixed to true to use interval midpoints.</p>
         <a href="./data/weak.json" download>Weak JSON</a> · <a href="./data/full.json" download>Full JSON</a>
       </details>
-      <details>
+      <details id="lab-guide">
         <summary>How to read the fits</summary>
         <p>The solver runs four Markov chains for each fit and keeps 1,000 draws per chain. Each draw is one possible profile. Split R-hat compares the chains. Values near one are encouraging but cannot guarantee a good fit.</p>
         <p>Compare convergence first. Then check <a href="https://arxiv.org/html/2505.04694v2#S5.F8">precision gain</a> to see where the joint fit narrows the range. Only the weak example has a known input curve for testing accuracy.</p>
@@ -58,15 +70,15 @@ document.getElementById('laboratory').innerHTML = `
       <button id="lab-run" disabled>Run inversion</button>
       <progress hidden id="lab-progress" aria-label="Completed chains" max="8"></progress>
       <p id="lab-status" role="status"></p>
-      <div id="lab-results" hidden>
-        <h3>Fit checks</h3>
-        <p id="lab-score" hidden></p>
-        <p id="lab-checks"></p>
-        <p id="lab-physical"></p>
-        <a id="lab-download" download="cluster-inversion.json">Download results ↓</a>
-      </div>
     </div>
     <div id="lab-view" hidden>
+      <div class="plot-navigation">
+        <div id="lab-modes" role="group" aria-label="Plot data">
+          <button data-mode="inputs" aria-pressed="true">Inputs</button>
+          <button data-mode="results" id="lab-output" disabled aria-pressed="false">Results</button>
+        </div>
+        <span id="lab-hint"></span>
+      </div>
       <div id="lab-tabs" role="group" aria-label="Profile views"></div>
       <div class="plot-title">
         <h3 id="lab-title"></h3>
@@ -78,13 +90,29 @@ document.getElementById('laboratory').innerHTML = `
         <label for="lab-radius" id="lab-label"></label>
         <input id="lab-radius" type="range" min="0" step="1">
       </div>
-      <div id="lab-readout"></div>
+      <div class="sample">
+        <figure id="lab-field" hidden>
+          <svg viewBox="-66.56 -66.56 133.12 133.12" aria-hidden="true">
+            <image href="./assets/abell-2261.webp" x="-66.56" y="-66.56" width="133.12" height="133.12"/>
+            <circle id="lab-circle" fill="none" stroke="currentColor" stroke-width="1.5" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <figcaption id="lab-scale"></figcaption>
+        </figure>
+        <div id="lab-readout"></div>
+      </div>
       <p id="lab-note"></p>
       <a id="lab-reference" href="https://arxiv.org/html/2505.04694v2">Read the method</a>
       <details>
         <summary>View numerical table</summary>
         <div class="table-scroll" tabindex="0" role="region" aria-label="Profile values"><table id="lab-table"></table></div>
       </details>
+    </div>
+    <div class="controls" id="lab-results" hidden>
+      <h3 id="lab-summary">Fit checks</h3>
+      <p id="lab-score" hidden></p>
+      <p id="lab-checks"></p>
+      <p id="lab-physical"></p>
+      <a id="lab-download" download="cluster-inversion.json">Download results ↓</a>
     </div>
   </div>
   <p class="footnote">Computed on this device · Cluster Mass Inversion 0.1.0 · Imported files stay in your browser</p>`;
@@ -103,19 +131,42 @@ let result;
 let model;
 let view;
 let positions;
+let navigation;
+let observed = false;
+const resultsButton = control('output', HTMLButtonElement);
+
+/** Set up stable plot controls only when the dataset changes. */
+function prepareViews() {
+  navigation = createNavigation(observed, !observed && profile.aperture.length > 0);
+  const tabs = el('tabs');
+  tabs.replaceChildren();
+  for (const [mode, plots] of Object.entries(navigation.groups)) {
+    for (const [key, title] of Object.entries(plots)) {
+      const tab = document.createElement('button');
+      tab.dataset.mode = mode;
+      tab.dataset.view = key;
+      tab.textContent = title;
+      tabs.append(tab);
+    }
+  }
+  show(navigation.selected.inputs);
+}
 
 /** Stop a synchronous sampler immediately, including during the first chain. */
 function stop(message) {
   worker?.terminate();
   worker = null;
   control('progress', HTMLProgressElement).hidden = true;
-  button.textContent = 'Run inversion';
+  button.textContent = observed ? 'Compare with NFW' : 'Run inversion';
+  el('hint').textContent = observed ? 'Compare with NFW to see results' : 'Run inversion to see results';
   status.textContent = message;
 }
 
 /** Discard derived outputs whenever their input or sampling run changes. */
 function clearResults() {
   result = null;
+  resultsButton.disabled = true;
+  el('hint').hidden = false;
   el('results').hidden = true;
   const download = control('download', HTMLAnchorElement);
   if (download.href) URL.revokeObjectURL(download.href);
@@ -133,6 +184,11 @@ async function load(name) {
 async function selectProfile() {
   const current = ++version;
   const custom = selector.value === 'custom';
+  observed = selector.value === 'a2261';
+  el('format').hidden = observed;
+  el('guide').hidden = observed;
+  el('observations').hidden = !observed;
+  el('field').hidden = !observed;
   stop('Reading profile…');
   clearResults();
   file.hidden = !custom;
@@ -146,6 +202,19 @@ async function selectProfile() {
   }
   try {
     const text = await (custom ? file.files[0].text() : load(selector.value));
+    if (current !== version) return;
+    if (observed) {
+      const apertures = await prepareApertures(JSON.parse(text));
+      if (current !== version) return;
+      profile = apertures;
+      el('source').textContent = 'Abell 2261 · CLASH / Hubble';
+      el('dimensions').textContent = '4 projected masses · 10″ to 40″';
+      el('info').hidden = false;
+      prepareViews();
+      button.disabled = false;
+      status.textContent = 'Ready · Fixed halo comparison';
+      return;
+    }
     const reference = !custom && selector.value === 'weak' ? JSON.parse(await load('weak-truth')) : null;
     if (current !== version) return;
     profile = readProfile(text);
@@ -156,7 +225,7 @@ async function selectProfile() {
 Σcrit,∞ = ${format(p.sigma)} × 10^14 h solar masses/Mpc²
 fg = ${format(p.fg)} · ${p.fixed ? 'Fixed' : 'Sampled'} calibration`;
     el('info').hidden = false;
-    show('shear');
+    prepareViews();
     button.disabled = false;
     status.textContent = 'Ready · 4 chains per fit';
   } catch (error) {
@@ -169,6 +238,7 @@ function complete(output) {
   stop('Complete · 4,000 draws per fit');
   result = output;
   const { lens, joint } = result;
+  el('summary').textContent = 'Fit checks';
   const accuracy = el('score');
   accuracy.hidden = !truth;
   accuracy.textContent = '';
@@ -190,16 +260,53 @@ function complete(output) {
     ' Flagged draws remain in the fit. The 72 synthetic trials checked for decreases only at velocity radii.';
   el('physical').classList.toggle('warning', bands.any_negative_fraction > 0 || bands.any_drop_fraction > 0);
   const data = { solver: '@biglup/cluster-mass-inversion@0.1.0', profile, truth, ...result };
-  control('download', HTMLAnchorElement).href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  offerResults(data, 'cluster-inversion.json');
+}
+
+/** Enable results only after computation succeeds for the current data. */
+function offerResults(data, filename) {
+  const download = control('download', HTMLAnchorElement);
+  download.download = filename;
+  download.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   el('results').hidden = false;
-  show('density');
+  resultsButton.disabled = false;
+  el('hint').hidden = true;
+  show(navigation.selected.results);
+}
+
+/** Compare the published parameters with the CLASH measurements, without refitting. */
+async function runComparison() {
+  const current = version;
+  button.disabled = true;
+  status.textContent = 'Projecting the NFW halo…';
+  try {
+    const comparison = await compareApertures(profile);
+    if (current !== version) return;
+    result = comparison;
+    el('summary').textContent = 'Reading the comparison';
+    el('score').hidden = true;
+    const closest = comparison.residuals.reduce((best, value, index) =>
+      Math.abs(value) < Math.abs(comparison.residuals[best]) ? index : best, 0);
+    const angle = profile.data.apertures[closest].arcsec;
+    el('checks').textContent = `The closest match is at ${angle}″. The model predicts ${format(comparison.projected[closest])} and CLASH gives ${format(profile.masses[closest])} ± ${format(profile.errors[closest])}, in units of 10^14 solar masses/h.`;
+    el('physical').textContent = 'These apertures contributed to the published fit. This comparison cannot independently validate it.';
+    el('physical').classList.remove('warning');
+    status.textContent = 'Complete · Four apertures';
+    offerResults({ solver: '@biglup/cluster-mass-inversion@0.1.0', profile, comparison }, 'abell-2261-comparison.json');
+  } catch (error) {
+    if (current === version) status.textContent = error.message;
+  } finally {
+    if (current === version) button.disabled = false;
+  }
 }
 
 /** Run one pair of fits per worker and ignore messages from cancelled runs. */
 function run() {
   if (worker) return stop('Cancelled. Run again when ready.');
   clearResults();
-  show('shear');
+  if (view !== navigation.selected.inputs) show(navigation.selected.inputs);
+  if (observed) return runComparison();
+  el('hint').textContent = 'Computing results…';
   button.textContent = 'Cancel';
   status.textContent = 'Starting lensing fit…';
   const progress = control('progress', HTMLProgressElement);
@@ -233,6 +340,13 @@ function valueAt({ values }, i) {
 
 /** Synchronize the cursor, keyboard control and selected row. */
 function inspect(i) {
+  navigation.remember(view, i);
+  if (observed) {
+    // The 1024 pixel crop spans 133.12 arcseconds. SVG units are arcseconds.
+    const angle = profile.data.apertures[i].arcsec;
+    el('circle').setAttribute('r', String(angle));
+    el('scale').textContent = `Hubble · ${angle}″ radius`;
+  }
   slider.valueAsNumber = i;
   const label = `${model.radius} ${format(model.radii[i])} Mpc/h`;
   el('label').textContent = label;
@@ -255,6 +369,8 @@ function draw() {
 }
 
 const references = {
+  comparison: ['S6.SS2', 'Section VI.2'],
+  residual: ['S6.SS2', 'Section VI.2'],
   shear: ['S2.SS3', 'Section II.3'],
   counts: ['S2.SS4', 'Section II.4'],
   aperture: ['S2.SS5', 'Section II.5'],
@@ -266,24 +382,34 @@ const references = {
 
 /** Choose a measurement or posterior quantity, keeping related bins aligned. */
 function show(next) {
-  const indexed = ['gain', 'density'];
-  const preserve = indexed.includes(view) && indexed.includes(next);
+  const mode = next in navigation.groups.inputs ? 'inputs' : 'results';
+  if (mode === 'results' && !result) return;
+  navigation.selected[mode] = next;
   view = next;
-  model = figure(profile, result, truth, view);
+  model = observed ? apertureFigure(profile, result, view) : figure(profile, result, truth, view);
   el('view').hidden = false;
-  const inputs = { shear: 'Shear', counts: 'Counts', amplitude: 'Velocities' };
-  if (profile.aperture.length) Object.assign(inputs, { aperture: 'Apertures' });
-  const outputs = { density: 'Convergence', gain: 'Precision gain', mass: 'Spherical mass' };
-  const tabs = result && view in outputs ? { ...outputs, shear: 'Inputs' } : result ? { ...inputs, density: 'Results' } : inputs;
-  el('tabs').innerHTML = Object.entries(tabs).map(([key, name]) =>
-    `<button data-view="${key}" aria-pressed="${view === key}">${name}</button>`).join('');
+  const moveFocus = el('tabs').contains(document.activeElement);
+  for (const item of el('modes').querySelectorAll('button')) {
+    item.setAttribute('aria-pressed', String(item.dataset.mode === mode));
+  }
+  for (const tab of el('tabs').querySelectorAll('button')) {
+    tab.hidden = tab.dataset.mode !== mode;
+    tab.setAttribute('aria-pressed', String(tab.dataset.view === view));
+    if (moveFocus && tab.dataset.view === view) tab.focus({ preventScroll: true });
+  }
   el('title').textContent = model.title;
+  el('legend').dataset.view = view;
   el('legend').innerHTML = model.series.map(s => `<span style="color:${s.color}">${s.label}</span>`).join('');
   el('note').textContent = model.note;
-  const [anchor, citation] = references[view];
   const reference = control('reference', HTMLAnchorElement);
-  reference.href = 'https://arxiv.org/html/2505.04694v2#' + anchor;
-  reference.textContent = 'Umetsu et al. (2025), ' + citation;
+  if (view === 'observed') {
+    reference.href = profile.data.table;
+    reference.textContent = 'Umetsu et al. (2016), Table 1';
+  } else {
+    const [anchor, citation] = references[view];
+    reference.href = 'https://arxiv.org/html/2505.04694v2#' + anchor;
+    reference.textContent = 'Umetsu et al. (2025), ' + citation;
+  }
   const headings = [model.radius + ' (Mpc/h)', ...model.series.map(s => s.label), ...model.fields];
   const rows = model.radii.map((r, i) => {
     const cells = [...model.series.map(s => valueAt(s, i)), ...model.extra(i)];
@@ -294,7 +420,7 @@ function show(next) {
     <tbody>${rows.join('')}</tbody>`;
   slider.max = String(model.radii.length - 1);
   slider.disabled = model.radii.length === 1;
-  if (!preserve) slider.valueAsNumber = Math.floor(model.radii.length / 2);
+  slider.valueAsNumber = navigation.indexAt(view, model.radii.length);
   draw();
 }
 
@@ -302,18 +428,38 @@ selector.onchange = selectProfile;
 file.onchange = selectProfile;
 button.onclick = run;
 slider.oninput = () => inspect(Number(slider.value));
-el('tabs').onclick = event => {
-  if (!(event.target instanceof HTMLButtonElement)) return;
-  const next = event.target.dataset.view;
-  if (!next) return;
-  show(next);
-  for (const tab of el('tabs').querySelectorAll('button')) {
-    if (tab.dataset.view === next) tab.focus({ preventScroll: true });
+el('observe').onclick = () => {
+  if (!observed) {
+    selector.value = 'a2261';
+    selectProfile();
   }
+  selector.focus({ preventScroll: true });
+  selector.scrollIntoView({ block: 'center' });
 };
+
+for (const group of [el('modes'), el('tabs')]) {
+  group.onclick = event => {
+    if (!(event.target instanceof HTMLButtonElement)) return;
+    const { mode, view: plotName } = event.target.dataset;
+    const next = plotName ?? navigation.selected[mode];
+    if (next && next !== view) show(next);
+  };
+  group.onkeydown = event => {
+    const items = Array.from(group.querySelectorAll('button')).filter(item => !item.hidden && !item.disabled);
+    const index = items.findIndex(item => item === event.target);
+    if (index < 0) return;
+    const keys = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: items.length - 1 };
+    if (!(event.key in keys)) return;
+    event.preventDefault();
+    const next = items[(keys[event.key] + items.length) % items.length];
+    next.focus({ preventScroll: true });
+    next.click();
+  };
+}
 svg.onpointermove = svg.onpointerdown = event => {
   const x = event.clientX - svg.getBoundingClientRect().left;
   inspect(positions.reduce((best, px, i) => Math.abs(x - px) < Math.abs(x - positions[best]) ? i : best, 0));
 };
 new ResizeObserver(draw).observe(svg);
+if (new URLSearchParams(location.search).get('example') === 'a2261') selector.value = 'a2261';
 selectProfile();

@@ -1,0 +1,25 @@
+{
+  "cluster": "Abell 2261",
+  "source": "Umetsu et al. (2016), Table 1, note d. CLASH HST strong-lensing estimates of cumulative projected mass.",
+  "table": "https://arxiv.org/pdf/1507.04385#page=4",
+  "tableRedshift": 0.224,
+  "massUnit": "10^13 solar masses / h70",
+  "apertures": [
+    { "arcsec": 10, "mass": 1.91, "error": 0.31 },
+    { "arcsec": 20, "mass": 4.79, "error": 0.69 },
+    { "arcsec": 30, "mass": 7.67, "error": 1.26 },
+    { "arcsec": 40, "mass": 10.42, "error": 1.84 }
+  ],
+  "comparison": {
+    "source": "Umetsu, Pizzardo, Diaferio and Geller (2025), Sections I and VI.2",
+    "url": "https://arxiv.org/html/2505.04694v2#S6.SS2",
+    "redshift": 0.225,
+    "omegaM": 0.3089,
+    "h": 0.6774,
+    "mass200c": 17.1,
+    "massUnit": "10^14 solar masses / h",
+    "concentration200c": 3.43,
+    "sigmaCritical": 34.2,
+    "sigmaUnit": "10^14 h solar masses / Mpc^2"
+  }
+}

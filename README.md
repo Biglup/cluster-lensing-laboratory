@@ -1,8 +1,8 @@
 # Cluster Lensing Laboratory
 
-Explore a Hubble view of Abell 2261, then fit synthetic radial measurements in a browser. The laboratory compares a lensing fit with a joint fit that also uses projected escape amplitudes. It runs [Cluster Mass Inversion](https://github.com/Biglup/cluster-mass-inversion) (CMI) in a local Web Worker. No server processes measurements.
+Explore Abell 2261 through a Hubble image and four published estimates of its projected mass. Compare those estimates with a spherical halo model. For synthetic profiles and complete imported profiles, compare a lensing fit with a joint fit that also uses projected escape amplitudes. [Cluster Mass Inversion](https://github.com/Biglup/cluster-mass-inversion) (CMI) runs in the browser, with sampling in a Web Worker. No server processes measurements.
 
-Keiichi Umetsu, Michele Pizzardo, Antonaldo Diaferio and Margaret J. Geller developed CLUMI+. Their [2025 paper in The Astrophysical Journal, 990, 70](https://doi.org/10.3847/1538-4357/aded91) describes the method. Biglup Labs built this independent software implementation and guide. The examples are simulations. The Hubble image serves as context. This project has no implied endorsement from the researchers or their institutions.
+Keiichi Umetsu, Michele Pizzardo, Antonaldo Diaferio and Margaret J. Geller developed CLUMI+. Their [2025 paper in The Astrophysical Journal, 990, 70](https://doi.org/10.3847/1538-4357/aded91) describes the method. Biglup Labs built this independent software implementation and guide. The Hubble image serves as context for the published measurements. This project has no implied endorsement from the researchers or their institutions.
 
 ## Run locally
 
@@ -20,14 +20,24 @@ Run the numerical and interface logic tests with Node.js 18 or newer.
 node --test tests/*.mjs
 ```
 
+## Explore observed data from Abell 2261
+
+Open the [local Abell 2261 example](http://localhost:8000/?example=a2261#laboratory) or select **Observed · Abell 2261 (HST)**. Move the slider to mark each angular radius on the [Hubble crop](IMAGERY.md). Its 1,024 pixels span 133.12 arcseconds. The dots and error bars show CLASH strong-lensing estimates of the total projected mass inside circles of radius 10″, 20″, 30″ and 40″. The [measurement file](data/a2261.json) transcribes [Umetsu et al. (2016), Table 1, note d](https://arxiv.org/pdf/1507.04385#page=4). These are estimates from lens models. The browser does not infer mass from the photograph.
+
+Choose **Compare with NFW** to project a spherical Navarro, Frenk and White halo at the central values of the [2025 joint fit, Section VI.2](https://arxiv.org/html/2505.04694v2#S6.SS2). The [calculation](a2261.js) uses M200c = 17.1 × 10¹⁴ solar masses/h and c200c = 3.43. It uses the 2025 geometry (z = 0.225, Ωm = 0.3089) for physical radii. The 2016 table reports z = 0.224. Because h70 = h/0.7, multiplying masses and errors by 0.07 converts 10¹³ solar masses/h70 to 10¹⁴ solar masses/h.
+
+CMI computes mean convergence in the disk and successive rings. Multiply by critical surface density and area, then accumulate outwards. The [tests](tests/observations.mjs) compare all four predictions with [independent cylindrical integration](https://github.com/Biglup/cluster-mass-inversion/blob/main/docs/reference-data.md).
+
+**Residuals** shows (prediction − CLASH estimate) / quoted error. The apertures overlap and contributed to the original fit. This descriptive comparison omits correlations and model uncertainty. It cannot independently validate the fit. The example lacks the shear, counts and escape amplitudes required to rerun the joint analysis.
+
 ## Try a fit
 
-1. Pick a profile and inspect the measured channels. Select a radius on a plot, move the slider with the arrow keys or expand the numerical table.
+1. Pick a synthetic or imported profile and inspect the measured channels. Select a radius on a plot, move the slider with the arrow keys or expand the numerical table.
 2. Choose **Run inversion**. Four chains finish for lensing, then four for the joint fit. Cancel stops the worker. Changing profiles discards the prior result.
-3. Compare the disk and rings at their physical outer edges. A precision gain above one means the joint posterior has a smaller marginal standard deviation. The joint model changes both the dynamical support and the likelihood. The ratio cannot isolate the effect of the velocity residuals alone.
+3. Switch between **Inputs** and **Results** to revisit the last plot in each group. Plots with the same radial grid share the selected radius. Compare the disk and rings at their physical outer edges. A precision gain above one means the joint posterior has a smaller marginal standard deviation. The joint model changes both the dynamical support and the likelihood. The ratio cannot isolate the effect of the velocity residuals alone.
 4. Check split R-hat and the frequency of unphysical draws before using the results. Download JSON for the calibrated input, solver version, known reference if available and both fit summaries, including convergence covariance.
 
-### Example provenance
+### Synthetic example provenance
 
 The [CMI v0.1.0 reference data](https://github.com/Biglup/cluster-mass-inversion/tree/v0.1.0/testdata) supply the three example files below unchanged. The seeds identify noise realizations. The original noise generator is unavailable.
 
@@ -42,7 +52,7 @@ The [separate validation archive](data/validation.json) records 72 synthetic tri
 
 ### Import calibrated JSON
 
-Use either example as a template. Set `kind` to `synthetic` or `observed` and specify a nonempty `source`. Radii are physical, with h equal to the Hubble constant divided by 100 km/s/Mpc. Supply [value, final standard error] pairs with independent Gaussian errors for all four measurement arrays.
+Use the Weak or Full synthetic profile as a template. The four-aperture example has a separate format. Set `kind` to `synthetic` or `observed` and specify a nonempty `source`. Radii are physical, with h equal to the Hubble constant divided by 100 km/s/Mpc. Supply [value, final standard error] pairs with independent Gaussian errors for all four measurement arrays.
 
 | Field | Meaning |
 | --- | --- |
