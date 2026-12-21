@@ -261,12 +261,14 @@ h1 em { color: var(--amber); font-weight: 375; }
 .packages span { color: var(--turquoise); font: .89rem var(--mono); text-align: right; }
 .recipe { min-width: 0; grid-column: 2; grid-row: 1 / 3; scroll-margin-top: 2rem; }
 .language, .file-bar { display: flex; align-items: center; gap: clamp(14px, 2vw, 28px); }
-.language { border-bottom: var(--rule); margin-bottom: 1.1rem; }
+.language { flex-wrap: wrap; gap: 0 1.1rem; border-bottom: var(--rule); margin-bottom: 1.1rem; }
 .recipe button { cursor: pointer; font: 500 1rem var(--sans); padding: 0; min-height: 44px; background: none; color: #c3ccd5; border: none; }
 .language button { border-bottom: 2px solid transparent; }
 .language button[aria-pressed=true] { color: var(--amber); border-color: currentColor; }
 .recipe button:hover { color: white; }
 .language a, .file-bar button { margin-left: auto; }
+.language a { padding-block: .65rem; }
+.recipe [hidden] { display: none; }
 .language a, .file-bar a, .file-bar button { font-size: .92rem; }
 #library .recipe p { font-size: .98rem; line-height: 1.55; }
 #library .recipe #example-output { font: .9rem/1.6 var(--mono); color: var(--turquoise); }
@@ -277,7 +279,7 @@ h1 em { color: var(--amber); font-weight: 375; }
 #library .install::before, #library .command::before { content: "$ "; color: #98a7b8; }
 .listing { background: #0e1927; border: 1px solid #2a3949; border-radius: 6px; }
 .file-bar { padding-inline: 1.1rem; border-bottom: 1px solid #2a3949; }
-#library .listing pre { padding: 1.1rem; overflow-x: auto; color: #dfe5ed; }
+#library .listing pre { max-height: 28rem; padding: 1.1rem; overflow-x: auto; color: #dfe5ed; }
 .listing .string { color: var(--turquoise); }
 .listing .keyword { color: var(--amber); }
 #library .experiment { display: inline-block; padding-block: .4rem; }
@@ -320,6 +322,8 @@ h1 em { color: var(--amber); font-weight: 375; }
   .masthead .paper-link svg { width: 17px; }
   .library-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; gap: 2rem; }
   .recipe { grid-area: auto; }
+  .language { display: grid; grid-template-columns: repeat(3, 1fr); column-gap: .5rem; }
+  .language a { grid-column: 1 / -1; margin-left: 0; }
   .bindings { grid-row: 3; }
   #library .bindings h3 { margin-top: 0; }
   #library .listing pre { padding: .85rem; white-space: pre-wrap; overflow-wrap: anywhere; }

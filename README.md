@@ -16,6 +16,8 @@ python3 -m http.server 8000 --bind 127.0.0.1
 
 Use a modern browser with ES modules, module workers and WebAssembly. For static hosting, copy the HTML, CSS and JavaScript files alongside `assets/`, `data/`, `vendor/`, `IMAGERY.md` and `LICENSE`. Relative links support deployment under a subdirectory. No package installation or compilation is needed.
 
+Keep the HTTP server running while loading the page or changing profiles. The laboratory loads its module worker when a profile is selected. Once the status reads **Ready**, the loaded profile can run and rerun even if the server disconnects. Cancelling a fit terminates the worker, so another run needs access to the worker files again.
+
 Run the numerical and interface logic tests with Node.js 18 or newer.
 
 ```sh
@@ -24,18 +26,21 @@ node --test tests/*.mjs
 
 ## Use the library
 
-Open [Use the library](http://localhost:8000/#library) to download a Python or JavaScript example. Select a dataset in the laboratory to change both scripts. After a run, **Get the code for this example** takes you directly to the script and the corresponding browser result.
+Open [Use the library](http://localhost:8000/#library). JavaScript is selected first. Select TypeScript, Python, C, Rust or Julia to switch languages. Changing the laboratory dataset updates the code. After a run, **Get the code for this example** takes you back to the matching comparison.
 
-Save the script and JSON in one folder. Run the displayed installation command in a Python virtual environment or a Node.js 18+ project, then run the script from that folder. Both examples target CMI 0.1.0.
-
-| Data | Scripts | Quantity to compare |
+| Language | Run from | Input |
 | --- | --- | --- |
-| Weak | `compare.py` or `compare.mjs` | Outermost precision ratio, 1.162 to three decimals |
-| Full | `compare.py` or `compare.mjs` | Outermost precision ratio, 1.138 to three decimals |
-| Abell 2261 | `apertures.py` or `apertures.mjs` | Four projected masses for the fixed NFW model |
-| Imported JSON | `compare.py` or `compare.mjs` | Outermost precision ratio for your own input |
+| JavaScript, TypeScript | Node.js 18+ for JavaScript or 22.18+ for native TypeScript, npm package 0.1.0 | JSON |
+| Python | Virtual environment with cluster-mass-inversion 0.1.0 | JSON |
+| C | CMI repository root with a C11 compiler | Compact text for the fits |
+| Rust | CMI development checkout with Cargo 1.85+ and a C11 compiler | Compact text for the fits |
+| Julia | CMI development checkout with Julia 1.10+ and a C11 compiler | Compact text for the fits |
 
-The scripts reproduce one comparison from the plots. The browser also computes diagnostics and, for the two fits, spherical mass bands. For local imports the generated scripts use the placeholder `profile.json`. Save a copy of your file under that name. The scripts contain no imported measurements or original file names.
+The new Rust and Julia scientific APIs require the binding-parity source changes. The v0.1.0 Rust and Julia packages lack these operations. Save the script and any input in the indicated working directory. Run the two displayed commands there.
+
+Compare the last point on the precision plot with the script output. The weak example gives about 1.162, the full example about 1.138. The Abell 2261 scripts instead predict the four aperture masses under the fixed model. The native examples carry its published model parameters and angles directly in the code.
+
+For local imports the JSON scripts use the placeholder `profile.json`. The other languages offer a separate `profile.txt` download containing the numeric measurements in [CMI compact order](https://github.com/Biglup/cluster-mass-inversion/blob/v0.1.0/docs/architecture.md#simple-c-interface). Treat this file as private. The browser generates it on-device. Keep the script and matching numeric file together because the calibration setting travels in the script. The browser also computes diagnostics and spherical mass bands for both synthetic examples.
 
 ## Explore observed data from Abell 2261
 

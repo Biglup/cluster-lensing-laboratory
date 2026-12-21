@@ -5,6 +5,7 @@
  */
 
 import { example } from './examples.js';
+import { nativeExample } from './native-examples.js';
 
 const element = id => document.getElementById(id);
 
@@ -32,30 +33,40 @@ export function createGuide() {
   const link = element('script-file');
   const data = element('example-data');
   const output = element('example-output');
-  let python = true;
+  let language = 'js';
+  let profile;
+  let inputURL;
   let dataset;
   let reset;
   let url;
 
   function render() {
     for (const button of Array.from(languages)) {
-      button.setAttribute('aria-pressed', String((button.getAttribute('data-lang') === 'py') === python));
+      button.setAttribute('aria-pressed', String(button.getAttribute('data-lang') === language));
     }
-    const { source, install, filename, input, custom, observed } = example(dataset, python);
-    const action = python ? 'Use a Python virtual environment.' : 'Use Node.js 18 or newer.';
-    const setup = custom ? 'Save your calibrated JSON as profile.json.' : 'Download the data and script to the same folder.';
-    element('setup').textContent = action + ' ' + setup;
+    const native = ['c', 'rs', 'jl'].includes(language);
+    const sample = native ? nativeExample(dataset, language, profile) : example(dataset, language);
+    const { source, install, filename, input, observed } = sample;
+    const pending = native && !observed && !profile;
+    element('setup').textContent = pending ? 'Select a valid profile in the laboratory to generate the numeric input and script.' : sample.setup;
     element('install').textContent = install;
-    element('command').textContent = (python ? 'python3 ' : 'node ') + filename;
+    element('command').textContent = sample.command;
     element('recipe-title').textContent = observed ? 'Project the Abell 2261 halo' : 'Compare the two fits';
     element('interpretation').textContent = observed
       ? 'The script prints four projected masses in units of 10^14 solar masses/h. Compare them with the CLASH estimates in the mass comparison plot.'
       : 'The script prints the last point on the precision gain plot. A value above 1 means the joint fit has a smaller standard deviation in the outermost ring.';
     element('halo-intro').hidden = !observed;
     element('fit-intro').hidden = observed;
-    data.hidden = custom;
-    if (custom) data.removeAttribute('href');
-    else data.setAttribute('href', './data/' + input);
+    if (inputURL) URL.revokeObjectURL(inputURL);
+    data.hidden = native ? !sample.numeric : dataset === 'custom';
+    if (data.hidden) data.removeAttribute('href');
+    else if (native) {
+      inputURL = URL.createObjectURL(new Blob([sample.numeric], { type: 'text/plain' }));
+      data.setAttribute('href', inputURL);
+    } else data.setAttribute('href', './data/' + input);
+    data.setAttribute('download', input);
+    link.hidden = pending;
+    copy.toggleAttribute('disabled', pending);
     data.textContent = input + ' ↓';
     display(source);
     if (url) URL.revokeObjectURL(url);
@@ -68,7 +79,7 @@ export function createGuide() {
 
   for (const button of Array.from(languages)) {
     button.addEventListener('click', () => {
-      python = button.getAttribute('data-lang') === 'py';
+      language = button.getAttribute('data-lang');
       render();
     });
   }
@@ -86,8 +97,9 @@ export function createGuide() {
   };
 
   return {
-    select(name) {
+    select(name, current = null) {
       dataset = name;
+      profile = current;
       render();
       output.textContent = { weak: 'Expected ratio · 1.162', full: 'Expected ratio · 1.138' }[name] ?? '';
     },

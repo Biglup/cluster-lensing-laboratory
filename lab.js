@@ -126,7 +126,9 @@ const slider = control('radius', HTMLInputElement);
 const svg = control('plot', SVGSVGElement);
 const status = el('status');
 let version = 0;
-let worker;
+/** @type {Worker | null} */
+let worker = null;
+let running = false;
 let profile;
 let truth;
 let result;
@@ -155,10 +157,13 @@ function prepareViews() {
   show(navigation.selected.inputs);
 }
 
-/** Stop a synchronous sampler immediately, including during the first chain. */
-function stop(message) {
-  worker?.terminate();
-  worker = null;
+/** Keep a successful worker available for reruns. Cancel and profile changes terminate it. */
+function stop(message, reuse = false) {
+  running = false;
+  if (!reuse) {
+    worker?.terminate();
+    worker = null;
+  }
   control('progress', HTMLProgressElement).hidden = true;
   button.textContent = observed ? 'Compare with NFW' : 'Run inversion';
   el('hint').textContent = observed ? 'Compare with NFW to see results' : 'Run inversion to see results';
@@ -168,7 +173,7 @@ function stop(message) {
 /** Discard derived outputs whenever their input or sampling run changes. */
 function clearResults() {
   result = null;
-  guide.select(selector.value);
+  guide.select(selector.value, observed ? null : profile);
   resultsButton.disabled = true;
   el('hint').hidden = false;
   el('results').hidden = true;
@@ -194,12 +199,12 @@ async function selectProfile() {
   el('observations').hidden = !observed;
   el('field').hidden = !observed;
   stop('Reading profile…');
+  model = profile = truth = null;
   clearResults();
   file.hidden = !custom;
   button.disabled = true;
   el('view').hidden = true;
   el('info').hidden = true;
-  model = profile = truth = null;
   if (custom && !file.files.length) {
     status.textContent = 'Choose a calibrated profile from this device.';
     return;
@@ -222,6 +227,7 @@ async function selectProfile() {
     const reference = !custom && selector.value === 'weak' ? JSON.parse(await load('weak-truth')) : null;
     if (current !== version) return;
     profile = readProfile(text);
+    guide.select(selector.value, profile);
     truth = reference?.kappa;
     const p = profile;
     el('source').textContent = `${custom ? 'Imported' : 'CMI'} · ${p.kind} · ${p.source}`;
@@ -231,7 +237,8 @@ fg = ${format(p.fg)} · ${p.fixed ? 'Fixed' : 'Sampled'} calibration`;
     el('info').hidden = false;
     prepareViews();
     button.disabled = false;
-    status.textContent = 'Ready · 4 chains per fit';
+    status.textContent = 'Loading solver…';
+    startWorker();
   } catch (error) {
     if (current === version) status.textContent = error.message;
   }
@@ -239,7 +246,7 @@ fg = ${format(p.fg)} · ${p.fixed ? 'Fixed' : 'Sampled'} calibration`;
 
 /** Display active parameter diagnostics and preserve the full fit for export. */
 function complete(output) {
-  stop('Complete · 4,000 draws per fit');
+  stop('Complete · 4,000 draws per fit', true);
   result = output;
   const { lens, joint } = result;
   el('summary').textContent = 'Fit checks';
@@ -305,9 +312,41 @@ async function runComparison() {
   }
 }
 
-/** Run one pair of fits per worker and ignore messages from cancelled runs. */
+/** Load the module graph alongside the profile, before the user starts a fit. */
+function startWorker() {
+  if (typeof Worker === 'undefined') throw new Error('This browser does not provide Web Workers.');
+  const active = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+  worker = active;
+  let ready = false;
+  active.onmessage = ({ data }) => {
+    if (worker !== active) return;
+    if (data.ready) {
+      ready = true;
+      if (!running) status.textContent = 'Ready · 4 chains per fit';
+      return;
+    }
+    if (!running) return;
+    if (data.error) return stop(data.error);
+    if (data.result) return complete(data.result);
+    control('progress', HTMLProgressElement).value = data.done;
+    const phase = data.done < 4 ? 'Lensing' : data.done < 8 ? 'Joint fit' : 'Computing mass bands';
+    status.textContent = `${phase} · ${data.done} of 8 chains complete`;
+  };
+  active.onerror = event => {
+    if (worker !== active) return;
+    if (ready) return stop(event.message || 'Solver stopped unexpectedly. Retry the fit.');
+    const detail = event.message || `Check that ${location.origin} is still serving the laboratory, then retry.`;
+    stop('Could not load worker.js or its dependencies. ' + detail);
+  };
+  active.onmessageerror = () => {
+    if (worker === active) stop('The browser could not read the solver response. Retry the fit.');
+  };
+  return active;
+}
+
+/** A message sent during module loading is queued until the worker is ready. */
 function run() {
-  if (worker) return stop('Cancelled. Run again when ready.');
+  if (running) return stop('Cancelled. Run again when ready.');
   clearResults();
   if (view !== navigation.selected.inputs) show(navigation.selected.inputs);
   if (observed) return runComparison();
@@ -318,19 +357,8 @@ function run() {
   progress.value = 0;
   progress.hidden = false;
   try {
-    const active = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-    worker = active;
-    active.onmessage = ({ data }) => {
-      if (worker !== active) return;
-      if (data.error) return stop(data.error);
-      if (data.result) return complete(data.result);
-      progress.value = data.done;
-      const phase = data.done < 4 ? 'Lensing' : data.done < 8 ? 'Joint fit' : 'Computing mass bands';
-      status.textContent = `${phase} · ${data.done} of 8 chains complete`;
-    };
-    active.onerror = active.onmessageerror = () => {
-      if (worker === active) stop('Cannot run the solver. Check WebAssembly and worker support, then retry.');
-    };
+    running = true;
+    const active = worker ?? startWorker();
     active.postMessage(profile);
   } catch (error) {
     stop(error.message);

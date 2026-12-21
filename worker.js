@@ -14,6 +14,9 @@ self.onmessage = async ({ data }) => {
     const result = await fit(data, report, { massRadii: massGrid(data) });
     self.postMessage({ result });
   } catch (error) {
-    self.postMessage({ error: `Fit failed. ${error.message}. Check the measurement errors and calibration limits.` });
+    self.postMessage({ error: `Fit failed. ${error.message}` });
   }
 };
+
+// The solver, embedded WebAssembly bytes and profile helpers are now local.
+self.postMessage({ ready: true });

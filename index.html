@@ -99,7 +99,7 @@
         </div>
         <div class="bindings">
           <h3>Language bindings</h3>
-          <p>Python and TypeScript support posterior sampling. All four bindings can predict observables, compute distances and evaluate spherical mass.</p>
+          <p>The released Python and JavaScript packages support both fits. The Rust and Julia examples use the new development APIs. Their v0.1.0 releases support forward predictions, distances and spherical mass.</p>
           <div class="packages">
             <a href="https://pypi.org/project/cluster-mass-inversion/0.1.0/">Python <span>PyPI</span></a>
             <a href="https://www.npmjs.com/package/@biglup/cluster-mass-inversion">TypeScript / JavaScript <span>npm</span></a>
@@ -110,8 +110,12 @@
         <div class="recipe" id="example" aria-labelledby="recipe-title">
           <h3 id="recipe-title">Compare the two fits</h3>
           <div class="language" role="group" aria-label="Example language">
-            <button type="button" aria-pressed="true" data-lang="py">Python</button>
-            <button type="button" aria-pressed="false" data-lang="js">JavaScript</button>
+            <button type="button" aria-pressed="true" data-lang="js">JavaScript</button>
+            <button type="button" aria-pressed="false" data-lang="ts">TypeScript</button>
+            <button type="button" aria-pressed="false" data-lang="py">Python</button>
+            <button type="button" aria-pressed="false" data-lang="c">C</button>
+            <button type="button" aria-pressed="false" data-lang="rs">Rust</button>
+            <button type="button" aria-pressed="false" data-lang="jl">Julia</button>
             <a id="example-data" download href="./data/weak.json">weak.json ↓</a>
           </div>
           <p id="setup"></p>

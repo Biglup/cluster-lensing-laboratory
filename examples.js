@@ -5,15 +5,28 @@
  */
 
 /** Use fixed local names. Never embed a visitor's file name or measurements in code. */
-export function example(dataset, python) {
+export function example(dataset, lang) {
+  const python = lang === 'py';
+  const ts = lang === 'ts';
   const observed = dataset === 'a2261';
   const custom = dataset === 'custom';
   const input = ({ weak: 'weak.json', full: 'full.json', a2261: 'a2261.json', custom: 'profile.json' })[dataset];
-  const filename = (observed ? 'apertures' : 'compare') + (python ? '.py' : '.mjs');
+  const filename = (observed ? 'apertures' : 'compare') + (python ? '.py' : ts ? '.mts' : '.mjs');
   const install = python ? 'python3 -m pip install cluster-mass-inversion==0.1.0'
     : 'npm install @biglup/cluster-mass-inversion@0.1.0';
-  const source = observed ? projection(python) : precision(input, python);
-  return { input, filename, install, source, custom, observed };
+  let source = observed ? projection(python) : precision(input, python);
+  if (ts) {
+    source = observed ? source.replace('const { apertures, comparison: p } = JSON.parse(text);',
+      'type Halo = { redshift: number; omegaM: number;\n  mass200c: number; concentration200c: number;\n  sigmaCritical: number };\nconst { apertures, comparison: p }: {\n  apertures: { arcsec: number }[]; comparison: Halo;\n} = JSON.parse(text);')
+      : source.replace('import { fit }', 'import { fit, type Profile }')
+        .replace('const { lens, joint } = await fit(JSON.parse(text));',
+          'const profile: Profile = JSON.parse(text);\nconst { lens, joint } = await fit(profile);')
+        .replaceAll('.at(-1).sd', '.at(-1)!.sd');
+  }
+  const runtime = python ? 'Use a Python virtual environment.' : ts ? 'Use Node.js 22.18+ with native TypeScript support.' : 'Use Node.js 18 or newer.';
+  const setup = runtime + (custom ? ' Save your calibrated JSON as profile.json.' : ' Download the data and script to the same folder.');
+  const command = (python ? 'python3 ' : 'node ') + filename;
+  return { input, filename, install, source, custom, observed, setup, command };
 }
 
 /** Report the same outermost ratio shown by the precision gain plot. */
