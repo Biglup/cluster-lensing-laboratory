@@ -1,10 +1,16 @@
 # Cluster Lensing Laboratory
 
+[Open the laboratory](https://cluster-mass-inversion.biglup.io/#laboratory) · [Use the library](https://cluster-mass-inversion.biglup.io/#library)
+
 This site introduces [Cluster Mass Inversion](https://github.com/Biglup/cluster-mass-inversion) (CMI), an open-source C11 library for inferring radial mass profiles from gravitational lensing and galaxy motions.
 
 Explore Abell 2261 through a Hubble image and four published estimates of its projected mass. Compare those estimates with a spherical halo model. For synthetic profiles and complete imported profiles, compare a lensing fit with a joint fit that also uses projected escape amplitudes. CMI runs in the browser, with sampling in a Web Worker. No server processes measurements.
 
 Keiichi Umetsu, Michele Pizzardo, Antonaldo Diaferio and Margaret J. Geller developed CLUMI+. Their [2025 paper in The Astrophysical Journal, 990, 70](https://doi.org/10.3847/1538-4357/aded91) describes the method. Biglup Labs built this independent software implementation and guide. The Hubble image serves as context for the published measurements. This project has no implied endorsement from the researchers or their institutions.
+
+## Deployment
+
+[GitHub Actions](.github/workflows/pages.yml) tests pull requests and pushes to `main`. A successful run on `main` deploys the static files to GitHub Pages. The custom domain `cluster-mass-inversion.biglup.io` is configured in the repository's Pages settings.
 
 ## Run locally
 
@@ -36,7 +42,7 @@ Open [Use the library](http://localhost:8000/#library). JavaScript is selected f
 | Rust | CMI development checkout with Cargo 1.85+ and a C11 compiler | Compact text for the fits |
 | Julia | CMI development checkout with Julia 1.10+ and a C11 compiler | Compact text for the fits |
 
-The new Rust and Julia scientific APIs require the binding-parity source changes. The v0.1.0 Rust and Julia packages lack these operations. Save the script and any input in the indicated working directory. Run the two displayed commands there.
+The Rust and Julia examples require [this development version of CMI](https://github.com/Biglup/cluster-mass-inversion/tree/71d014e39e2674c299209e914093b556f9e6b154). The v0.1.0 Rust and Julia packages lack these operations. Save the script and any input in the indicated working directory. Run the two displayed commands there.
 
 Compare the last point on the precision plot with the script output. The weak example gives about 1.162, the full example about 1.138. The Abell 2261 scripts instead predict the four aperture masses under the fixed model. The native examples carry its published model parameters and angles directly in the code.
 

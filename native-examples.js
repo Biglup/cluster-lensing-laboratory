@@ -165,7 +165,7 @@ export function nativeExample(dataset, lang, profile) {
     jl: ['julia --project=bindings/julia bindings/julia/deps/build.jl', 'julia --project=bindings/julia ' + filename],
   };
   const [install, command] = commands[lang];
-  const checkout = lang === 'c' ? 'Use the CMI source tree (v0.1.0).' : 'Use the unreleased feature/binding-parity branch of CMI.';
+  const checkout = lang === 'c' ? 'Use the CMI source tree (v0.1.0).' : 'Use the CMI development source linked above (71d014e).';
   const setup = checkout + ' Save the script' + (observed ? '' : ' and numeric input') + ' in the repository root.' +
     (dataset === 'custom' ? ' The text file includes your measurements. Keep it private.' : '');
   return { input, filename, install, source, command, observed, setup, native: true,
