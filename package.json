@@ -1,0 +1,8 @@
+{
+  "name": "cluster-lensing-laboratory",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/*.mjs"
+  }
+}
