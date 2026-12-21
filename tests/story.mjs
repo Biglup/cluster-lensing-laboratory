@@ -37,6 +37,20 @@ test('the interpretation matches the paired scores of all archived synthetic tri
   const { trials } = JSON.parse(readFileSync(new URL('../data/validation.json', import.meta.url), 'utf8'));
   assert.equal(trials.length, 72);
   assert.equal(trials.filter(({ joint, lensing }) => joint.error < lensing.error).length, 36);
+  assert.equal(trials.filter(({ joint, physical }) => joint.error < physical.error).length, 52);
   const gains = trials.map(({ joint, lensing }) => lensing.sigma.at(-1) / joint.sigma.at(-1) - 1);
   assert.equal((100 * gains.reduce((a, b) => a + b) / gains.length).toFixed(2), '6.23');
+});
+
+test('the laboratory credits the researchers and separates the software credit', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const [main, footer] = html.split('<footer');
+  for (const author of ['Keiichi Umetsu', 'Michele Pizzardo', 'Antonaldo Diaferio', 'Margaret J. Geller']) {
+    assert.ok(main.includes(author) && footer.includes(author));
+  }
+  assert.doesNotMatch(main, /biglup-logo|Biglup Labs/);
+  assert.ok(footer.includes('assets/biglup-logo.png'));
+  assert.ok(footer.includes('10.3847/1538-4357/aded91'));
+  assert.ok(main.includes('href="#library"') && main.includes('id="library"'));
+  for (const match of html.matchAll(/href="#([^"]+)"/g)) assert.ok(html.includes('id="' + match[1] + '"'));
 });

@@ -2,7 +2,7 @@
 
 Explore a Hubble view of Abell 2261, then fit synthetic radial measurements in a browser. The laboratory compares a lensing fit with a joint fit that also uses projected escape amplitudes. It runs [Cluster Mass Inversion](https://github.com/Biglup/cluster-mass-inversion) (CMI) in a local Web Worker. No server processes measurements.
 
-This independent exploration draws on [Umetsu, Pizzardo, Diaferio and Geller (2025)](https://doi.org/10.3847/1538-4357/aded91). The examples are simulations. The sky image serves as context. Neither the photograph nor an inferred map of Abell 2261 enters the fit. The examples make no claim to reproduce the published results or to carry an institutional endorsement.
+Keiichi Umetsu, Michele Pizzardo, Antonaldo Diaferio and Margaret J. Geller developed CLUMI+. Their [2025 paper in The Astrophysical Journal, 990, 70](https://doi.org/10.3847/1538-4357/aded91) describes the method. Biglup Labs built this independent software implementation and guide. The examples are simulations. The Hubble image serves as context. This project has no implied endorsement from the researchers or their institutions.
 
 ## Run locally
 
@@ -56,9 +56,25 @@ Use either example as a template. Set `kind` to `synthetic` or `observed` and sp
 
 The [CMI input and storage limits](https://github.com/Biglup/cluster-mass-inversion/blob/v0.1.0/docs/architecture.md) also constrain the combined number of bins and velocities. Source calibration and measurement extraction happen upstream.
 
+### How the interface follows the paper
+
+The references below use [Umetsu et al. (2025), arXiv version 2](https://arxiv.org/html/2505.04694v2). The laboratory runs the radial model on calibrated inputs. It does not perform the authors' image reduction, galaxy selection, caustic extraction or reconstruction of Abell 2261.
+
+| View | Research reference | What the interface represents |
+| --- | --- | --- |
+| Aperture and shear controls | [II.3](https://arxiv.org/html/2505.04694v2#S2.SS3), [VI](https://arxiv.org/html/2505.04694v2#S6) | The sky overlay converts an angle to a length. The fixed galaxy illustration varies tangential shear without tracing light rays. Neither control modifies the fitted profile. |
+| Shear and counts | [Appendix A.1](https://arxiv.org/html/2505.04694v2#A1.SS1) | For edges a and b, plot the annular mean at the area-weighted radius 2(a² + ab + b²) / [3(a + b)]. The table reports both edges. |
+| Apertures and velocities | [II.5](https://arxiv.org/html/2505.04694v2#S2.SS5), [III.1](https://arxiv.org/html/2505.04694v2#S3.SS1) | Cumulative projected masses use aperture boundaries. Projected escape amplitudes use the supplied velocity radii. |
+| Convergence | [IV.2](https://arxiv.org/html/2505.04694v2#S4.SS2), [IV.6](https://arxiv.org/html/2505.04694v2#S4.SS6) | The first value represents the central disk and subsequent values represent rings. The laboratory labels each parameter by its outer boundary. |
+| Precision gain | [Figure 8](https://arxiv.org/html/2505.04694v2#S5.F8) | Lensing posterior SD divided by joint posterior SD, per bin. The joint run also requires positive mass and potential depth at velocity sites. |
+| Accuracy | [Equation 40](https://arxiv.org/html/2505.04694v2#S5.E40) | Divide the sum of absolute convergence errors by the sum of input convergences. Only the bundled weak profile has a matching truth vector. |
+| Spherical mass | [Equation 25](https://arxiv.org/html/2505.04694v2#S4.E25) | Spherical interpretation of the projected profile. The browser plots pointwise medians and signed mass diagnostics on the combined grid described below. |
+
+The 72-trial study on this site uses independent mock observations. The authors' [simulation study](https://arxiv.org/html/2505.04694v2#S5) uses three projections of a TNG300-1 cluster. The studies have different inputs and should not be interpreted as replications of each other.
+
 ### Interpreting the outputs
 
-The discrete annular estimator uses 4,000 retained draws per fit. Convergence is projected mass density divided by the reference critical density. The plotted locations are biweight centers with median fallback. Bands are pointwise 16th to 84th percentiles. The maximum basic split R-hat over active parameters compares eight half-chains. The 1.01 warning is a screening heuristic. Near-unity values cannot establish adequate mixing or physical validity.
+The discrete annular estimator uses 4,000 retained draws per fit. Convergence is projected mass density divided by the reference critical density. Convergence estimates use biweight centers with median fallback. Bands are pointwise 16th to 84th percentiles. The maximum basic split R-hat over active parameters compares eight half-chains. The 1.01 warning is a screening heuristic. Near-unity values cannot establish adequate mixing or physical validity.
 
 Spherical masses use each joint draw's exterior slope. The independent grid combines velocity sites with edges above the quadrature floor of 1e-8 Mpc/h. The joint model requires positive mass and potential depth at the velocity sites. Negative enclosed masses and decreases between adjacent radii can still occur. The solver flags values below -1e-9 in mass units, preserving all draws and signed values. Grid checks can miss decreases between sites. The median curve alone cannot reveal the fraction of draws with negative shell mass. Connecting lines guide the eye between samples.
 

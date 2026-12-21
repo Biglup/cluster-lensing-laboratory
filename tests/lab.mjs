@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { massGrid, readProfile } from '../profile.js';
 import { fit, score } from '../vendor/index.js';
-import { figure, percent, plot } from '../plot.js';
+import { figure, format, percent, plot } from '../plot.js';
 
 /** Load an unmodified numerical case. */
 function data(name) {
@@ -69,7 +69,15 @@ for (const name of ['weak', 'full']) {
       const reference = name === 'weak' ? truth.kappa : null;
       const model = figure(profile, output, reference, view);
       if (view === 'density') assert.equal(model.series.length, reference ? 3 : 2);
-      if (view === 'gain') assert.equal(model.series[0].values[0].center, lens.density[0].sd / joint.density[0].sd);
+      if (view === 'gain') {
+        model.series[0].values.forEach(({ center }, i) => {
+          assert.equal(center, lens.density[i].sd / joint.density[i].sd);
+        });
+      }
+      if (view === 'mass') {
+        assert.deepEqual(model.radii, massRadii);
+        assert.deepEqual(model.series[0].values.map(v => v.center), bands.quantiles.map(row => row[1]));
+      }
       const svg = { clientWidth: 288, setAttribute() {} };
       const { positions } = plot(svg, model, view);
       assert.ok(positions.every((x, i) => i === 0 || x > positions[i - 1]));
@@ -93,9 +101,25 @@ for (const name of ['weak', 'full']) {
   });
 }
 
-test('weak annuli use outer edges, excluding central aperture measurements', () => {
+test('ring observables use area-weighted radii after the central apertures', () => {
+  for (const profile of [weak, readProfile(data('full'))]) {
+    for (const view of ['shear', 'counts']) {
+      const rings = figure(profile, null, null, view);
+      assert.equal(rings.radii.length, profile[view].length);
+      rings.radii.forEach((radius, i) => {
+        const start = i + profile.aperture.length;
+        const [a, b] = profile.edges.slice(start, start + 2);
+        const mean = 2 * (b ** 3 - a ** 3) / (3 * (b ** 2 - a ** 2));
+        assert.ok(radius > a && radius < b);
+        assert.ok(Math.abs(radius - mean) < 1e-12);
+        assert.deepEqual(rings.extra(i).slice(1), [format(a), format(b)]);
+      });
+    }
+  }
+});
+
+test('cumulative apertures and escape amplitudes retain their own measurement radii', () => {
   const full = readProfile(data('full'));
-  assert.deepEqual(figure(full, null, null, 'shear').radii, full.edges.slice(5));
   assert.deepEqual(figure(full, null, null, 'aperture').radii, full.edges.slice(0, 4));
   assert.deepEqual(figure(full, null, null, 'amplitude').radii, full.velocity_radii);
 });

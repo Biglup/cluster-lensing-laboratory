@@ -10,9 +10,9 @@ const paper = '#f1ede3';
 const massUnit = '10^14 solar masses/h';
 
 const channels = {
-  shear: ['Reduced tangential shear', 'dimensionless', 'Shear measures how strongly background galaxies stretch around the lens.'],
+  shear: ['Reduced tangential shear', 'dimensionless', 'Reduced shear measures the average tangential distortion of background galaxies.'],
   counts: ['Number density', 'galaxies/arcmin²', 'Magnification changes the number of sources visible per unit of sky.'],
-  amplitude: ['Escape amplitude', 'km/s', 'These velocity measurements enter only the joint fit. Their errors already need to include projection scatter.'],
+  amplitude: ['Projected escape amplitude', 'km/s', 'The joint fit uses the half-width of the velocity envelope. This is a projected measurement, with projection scatter included in the supplied errors.'],
   aperture: ['Projected aperture mass', massUnit, 'Each aperture measures cumulative mass inside a cylinder along the line of sight.'],
 };
 
@@ -28,6 +28,11 @@ export function percent(fraction) {
   return fraction < 1 && value === '100' ? 100 * fraction + '%' : value + '%';
 }
 
+/** Area-weighted radius of an annulus, matching Appendix A.1 and the native forward model. */
+function ringRadius(a, b) {
+  return (2 / 3) * (a * a + a * b + b * b) / (a + b);
+}
+
 /** Build the figure, inspector and table from the same unrounded quantities. */
 export function figure(profile, result, truth, view) {
   const { edges } = profile;
@@ -36,19 +41,19 @@ export function figure(profile, result, truth, view) {
     return {
       title: 'Enclosed spherical mass', unit: massUnit, radius: 'Radius', radii: b.radii,
       series: [{ label: 'Joint median', color: cyan, values: b.quantiles.map(([lo, center, hi]) => ({ lo, center, hi })) }],
-      fields: ['Negative', 'Drop from prior radius'],
+      fields: ['Negative mass', 'Drop from previous radius'],
       extra: i => [percent(b.negative_fraction[i]), percent(b.drop_fraction[i - 1])],
-      note: 'The band spans the 16th to 84th percentiles. A decrease means negative mass in a shell. Inspect the drop fraction before interpreting the median.',
+      note: 'The shaded band spans the 16th to 84th percentiles at each radius. The percentages count individual draws with negative enclosed mass or a decrease since the preceding radius. A decrease implies negative shell mass, which is unphysical.',
     };
   }
   if (view === 'gain') {
     const values = result.lens.density.map((bin, i) => ({ center: bin.sd / result.joint.density[i].sd }));
     return {
-      title: 'Precision gain', unit: 'SD ratio', radius: 'Outer edge', radii: edges,
+      title: 'Precision gain', unit: 'ratio of precisions', radius: 'Outer edge', radii: edges,
       series: [{ label: 'Lensing SD / joint SD', color: amber, values }],
       fields: ['Lensing SD', 'Joint SD'],
       extra: i => [format(result.lens.density[i].sd), format(result.joint.density[i].sd)],
-      note: 'Above 1, the joint estimate has less spread. Below 1, it has more. The joint fit adds both escape amplitudes and physical constraints. A narrower interval need not be more accurate.',
+      note: 'Divide the lensing posterior standard deviation (SD) by the joint SD. A ratio of 1.16 means 16% greater precision. A ratio below 1 means less precision. This comparison includes both the velocity measurements and the joint fit’s positivity checks.',
     };
   }
   if (view === 'density') {
@@ -58,22 +63,29 @@ export function figure(profile, result, truth, view) {
     ];
     if (truth) series.push({ label: 'Known input', color: paper, values: truth.map(center => ({ center })) });
     return {
-      title: 'Convergence κ', unit: 'dimensionless', radius: 'Outer edge', radii: edges, series,
+      title: 'Convergence κ∞', unit: 'dimensionless', radius: 'Outer edge', radii: edges, series,
       fields: ['Inner edge'], extra: i => [format(edges[i - 1] ?? 0)],
-      note: 'Each point gives a robust center for one disk or ring. Bands span the 16th to 84th percentiles. ' +
+      note: 'The first value averages the central disk. Each later value describes a ring. Points mark biweight estimates at the outer edges for display. Bands span the 16th to 84th percentiles. ' +
         (truth ? 'Compare the two estimates with the known synthetic profile.' : 'No independent reference curve is supplied for this profile.'),
     };
   }
   const [title, unit, description] = channels[view];
-  const velocity = view === 'amplitude';
-  const radii = velocity ? profile.velocity_radii :
-    view === 'aperture' ? edges.slice(0, profile.aperture.length) : edges.slice(profile.aperture.length + 1);
+  const annular = view === 'shear' || view === 'counts';
+  const start = profile.aperture.length;
+  const radii = annular ? edges.slice(start + 1).map((b, i) => ringRadius(edges[start + i], b)) :
+    view === 'aperture' ? edges.slice(0, start) : profile.velocity_radii;
   const values = profile[view].map(([center, error]) => ({ center, lo: center - error, hi: center + error }));
   return {
-    title, unit, radius: velocity ? 'Radius' : 'Outer edge', radii,
-    series: [{ label: 'Measured value', color: cyan, values }],
-    fields: ['Standard error'], extra: i => [format(profile[view][i][1])],
-    note: description + ' Bars show ±1 standard error.',
+    title, unit, radius: annular ? 'Ring radius' : view === 'aperture' ? 'Aperture radius' : 'Projected radius', radii,
+    series: [{ label: profile.kind === 'synthetic' ? 'Simulated value' : 'Measured value', color: cyan, values }],
+    fields: annular ? ['Standard error', 'Inner edge (Mpc/h)', 'Outer edge (Mpc/h)'] : ['Standard error'],
+    extra: i => {
+      const row = [format(profile[view][i][1])];
+      if (annular) row.push(format(edges[start + i]), format(edges[start + i + 1]));
+      return row;
+    },
+    note: description + (annular ? ' Each point sits at the area-weighted radius of its ring.' : '') +
+      ' Bars show ±1 standard error.',
   };
 }
 

@@ -14,6 +14,10 @@ The rendering uses relative flux-density weights from the filter zeropoints, sig
 
 We adopt the redshift 0.225 and flat cosmology used in [Umetsu et al. (2025), Sections I and VI](https://arxiv.org/html/2505.04694v2), with H₀ = 67.74 km/s/Mpc and Ωₘ = 0.3089. Multiplying the angular diameter distance by the angle in radians gives 3.72873 physical kpc per arcsecond. [Umetsu et al. (2016), Table 1](https://arxiv.org/pdf/1507.04385#page=4) lists 0.224.
 
+## Software credit
+
+The footer uses the [Biglup Labs](https://biglup.io/) wordmark from the company website. It identifies the software developer. The lens icon in the browser tab identifies this laboratory.
+
 ## Attribution
 
 When sharing the rendering, credit NASA/ESA Hubble, the CLASH team and MAST at STScI, identify the crop and color processing by Cluster Lensing Laboratory, and retain [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) attribution for licensed high-level science products. See the [MAST data use policy](https://archive.stsci.edu/publishing/data-use). Original software licensing does not override third-party terms.

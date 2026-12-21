@@ -38,20 +38,21 @@
         </div>
       </div>
       <header class="masthead">
-        <a class="brand" href="#sky"><img width="41" height="41" src="./assets/lens.svg" alt="">Biglup Labs</a>
+        <a class="paper-link" href="https://arxiv.org/html/2505.04694v2" aria-label="Read the CLUMI+ paper by Umetsu and colleagues, 2025">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5q5-2 10 1q5-3 10-1v14q-5-2-10 1q-5-3-10-1ZM12 6v14"/></svg>
+          Umetsu et al. (2025)
+        </a>
         <nav aria-label="Main">
           <a href="#method">Method</a>
           <a href="#laboratory">Laboratory</a>
+          <a href="#library">Library</a>
           <a href="#sources">Sources</a>
-          <a class="library" href="https://github.com/Biglup/cluster-mass-inversion">GitHub
-            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L13 3M4 3H13V12"/></svg>
-          </a>
         </nav>
       </header>
       <div class="opening">
-        <p class="kicker">Interactive astrophysics</p>
+        <p class="kicker">An independent guide to CLUMI+</p>
         <h1>Cluster Lensing<br><em>Laboratory</em></h1>
-        <p class="lead">Weigh a galaxy cluster by the light it bends. See how the estimate changes when you add galaxy escape velocities.</p>
+        <p class="lead">Weigh a galaxy cluster by the light it bends. Then see what the motions of nearby galaxies tell us about its outer regions.</p>
         <div class="actions">
           <a class="run" href="#laboratory">Run experiment
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg>
@@ -84,8 +85,9 @@
     </section>
 
     <section id="method" aria-labelledby="method-title">
-      <p class="kicker">The method</p>
+      <p class="kicker">The CLUMI+ method</p>
       <h2 id="method-title">How do you weigh a cluster?</h2>
+      <p class="byline"><a href="#paper">Keiichi Umetsu, Michele Pizzardo, Antonaldo Diaferio and Margaret J. Geller</a> developed CLUMI+ to combine two views of a cluster’s gravity. Light from distant galaxies reveals the projected mass. The motions of galaxies around the cluster help constrain its gravitational potential.</p>
       <div class="lesson">
         <figure>
           <svg id="shapes" viewBox="-220 -185 440 370" role="img" aria-label="Illustration of background galaxies stretched along concentric rings by a foreground lens">
@@ -107,41 +109,86 @@
             <input id="shear" type="range" min="0" max="0.45" step=".01" value=".30">
             <output for="shear" id="strength">0.30</output>
           </div>
-          <figcaption>Illustration · Move the slider to zero to see the original shapes. The stretch is exaggerated to make the pattern visible.</figcaption>
+          <figcaption>Set the shear to zero, then slowly increase it. The same 68 model galaxies stay in place while their shapes change. This illustration exaggerates the effect and applies the same shear strength at every radius.</figcaption>
         </figure>
         <div class="steps">
-          <h3>Read the distortion</h3>
-          <p>Gravity bends light from galaxies behind a cluster. Any one galaxy might look oval by chance. Average many shapes in a ring and a subtle stretch along the ring emerges. This signal, reduced tangential shear, tells us how mass is concentrated.</p>
-          <h3>Count the galaxies</h3>
-          <p>Magnification brings faint galaxies into view and spreads their images over more sky. Comparing counts with an unlensed field helps constrain the amount of projected mass. Multiple images of the same source can also constrain mass inside a central aperture.</p>
-          <h3>Measure the pull</h3>
-          <p>A deeper gravitational well takes more speed to escape. The outer envelope of galaxy velocities along our line of sight gives a clue to the escape speed at each radius. Interpreting it requires assumptions about projection and the cluster’s shape.</p>
-          <h3>Work backwards</h3>
-          <p>Try different mass profiles and predict what each would produce. The fits below sample plausible values of convergence, the surface mass density in units of a reference critical density, in concentric bins. A narrower interval means greater precision under the model. The estimate can still miss the true value.</p>
+          <h3>Look for a shared pattern</h3>
+          <p>We rarely know the original shape or position of a distant galaxy. So how can we tell whether gravity has bent its light? Look at many background galaxies in a ring around the cluster. Their natural orientations tend to average out. A small preference for alignment along the ring is the signal astronomers measure.</p>
+          <p>This is <a href="https://arxiv.org/html/2505.04694v2#S2.SS3">reduced tangential shear</a>. It depends on how much denser the region inside the ring is than the ring itself. Both visible matter and dark matter contribute.</p>
+          <h3>Count what comes into view</h3>
+          <p>A gravitational lens can brighten faint galaxies enough to detect them. It also spreads their images across more sky. Which effect wins depends on how quickly the number of galaxies rises toward fainter objects. Comparing <a href="https://arxiv.org/html/2505.04694v2#S2.SS4">counts per square arcminute</a> with an unlensed field helps pin down the mass scale.</p>
+          <p>Near the center, several images of the same galaxy can constrain the <a href="https://arxiv.org/html/2505.04694v2#S2.SS5">mass inside a circular aperture</a>. The full example includes four of these measurements.</p>
+          <h3>Trace the escape speed</h3>
+          <p>A galaxy’s spectrum reveals its motion along our line of sight. Plot that velocity relative to the cluster against the galaxy’s projected distance from the center. The upper and lower edges form a pattern called a <a href="https://arxiv.org/html/2505.04694v2#S3.SS1">caustic</a>. Its half-width traces how fast a galaxy would have to travel to escape.</p>
+          <p>We see only one component of motion. The model uses a <a href="https://arxiv.org/html/2505.04694v2#S3.SS2">depletion factor</a> to relate the measured amplitude to the depth of the gravitational potential. These measurements are especially useful in the outskirts, where galaxies are still falling in.</p>
+          <h3>Work backwards from the measurements</h3>
+          <p>The model divides the sky into a central disk and concentric rings. Each has a value of <a href="https://arxiv.org/html/2505.04694v2#S4.SS2">convergence, κ∞</a>, the surface mass density divided by a reference critical density. Beyond the last ring the model extends the profile with a power law.</p>
+          <p>For each proposed profile, the solver predicts the observations and compares the differences with their measurement errors. Repeating this process samples a range of plausible profiles. To infer enclosed mass from the projected profile, the solver assumes spherical symmetry.</p>
+          <details class="equations">
+            <summary>How does the solver weigh the evidence?</summary>
+            <p>For each independent measurement, subtract the prediction and divide by the standard error. Square these differences and add them to get χ². A discrepancy of two standard errors contributes four times as much as a discrepancy of one.</p>
+            <p>The sampler explores the posterior using the likelihood and prior assumptions. See <a href="https://arxiv.org/html/2505.04694v2#S4.SS4">the joint likelihood</a>, <a href="https://arxiv.org/html/2505.04694v2#S4.SS5">priors</a> and <a href="https://arxiv.org/html/2505.04694v2#S4.SS6">sampling method</a>.</p>
+          </details>
         </div>
       </div>
     </section>
+    <figure class="paper-quote">
+      <blockquote cite="https://arxiv.org/html/2505.04694v2#S1.p5">
+        “CLUMI+ expands this formalism by incorporating projected escape velocity measurements derived from redshift diagrams.”
+      </blockquote>
+      <figcaption><a href="https://arxiv.org/html/2505.04694v2#S1.p5">Umetsu, Pizzardo, Diaferio &amp; Geller (2025), Introduction</a></figcaption>
+    </figure>
     <section id="laboratory" aria-label="Interactive laboratory"></section>
-    <aside class="comparison" aria-label="Independent validation">
+    <aside id="validation" class="comparison" aria-label="Independent validation">
       <div>
         <p class="kicker">Synthetic trials</p>
         <strong>36 <em>of</em> 72</strong>
       </div>
       <div>
         <h2>Did the estimate get closer?</h2>
-        <p>In a separate test of nine model clusters with eight noise realizations each, the joint fit beat lensing alone on fractional convergence error in exactly half the trials. Yet precision in the outermost bin, measured as inverse posterior standard deviation, rose by 6.23% on average.</p>
-        <p>The joint fit also imposes positivity checks. These results depend on the chosen profiles and noise model. <a href="./data/validation.json" download>Download all 72 trials (JSON)</a></p>
+        <p>In this laboratory’s own test, the joint fit reduced the <a href="https://arxiv.org/html/2505.04694v2#S5.E40">fractional convergence error</a> in 36 of 72 trials. We tested nine model clusters with eight noise realizations each. Precision in the outermost bin rose by 6.23% on average. A tighter estimate can still miss the true value.</p>
+        <p>The joint fit also imposes positivity checks. Compared with a control that kept those checks but omitted the velocity residuals, it reduced error in 52 trials. These synthetic tests use different inputs from the authors’ <a href="https://arxiv.org/html/2505.04694v2#S5">IllustrisTNG study</a>. <a href="./data/validation.json" download>Download all 72 trials (JSON)</a></p>
       </div>
     </aside>
+
+    <section id="library" aria-labelledby="library-title">
+      <p class="kicker">Software library</p>
+      <h2 id="library-title">Cluster Mass Inversion</h2>
+      <div class="library-grid">
+        <div>
+          <p>The laboratory runs version 0.1.0 of this independent C11 implementation of the radial CLUMI+ model. The browser runs the same core through WebAssembly. Data stay on your device.</p>
+          <p>Use Python or TypeScript to sample profiles and estimate uncertainty. Rust and Julia also support forward predictions, spherical masses and distances.</p>
+          <a class="repo" href="https://github.com/Biglup/cluster-mass-inversion">Source and C API</a>
+          <a class="repo" href="https://github.com/Biglup/cluster-mass-inversion/blob/v0.1.0/docs/architecture.md#equation-coverage">Equation coverage</a>
+        </div>
+        <div class="packages">
+          <a href="https://pypi.org/project/cluster-mass-inversion/0.1.0/">Python <span>PyPI</span></a>
+          <a href="https://www.npmjs.com/package/@biglup/cluster-mass-inversion">TypeScript / JavaScript <span>npm</span></a>
+          <a href="https://crates.io/crates/cluster-mass-inversion/0.1.0">Rust <span>crates.io</span></a>
+          <a href="https://github.com/Biglup/cluster-mass-inversion/tree/v0.1.0/bindings/julia">Julia <span>Source v0.1.0</span></a>
+        </div>
+      </div>
+      <details>
+        <summary>Run the same comparison in Python</summary>
+        <p>Install <code>python3 -m pip install cluster-mass-inversion==0.1.0</code> in a virtual environment. Download <a href="./data/weak.json" download>weak.json</a> to your working directory. This prints the outermost precision ratio, about 1.16 for this example.</p>
+        <pre><code>from cmi import fit, load
+
+profile = load("weak.json")
+lens = fit(profile, velocities=False)
+joint = fit(profile)
+print(lens["sigma"][-1] / joint["sigma"][-1])</code></pre>
+      </details>
+    </section>
   </main>
 
   <footer id="sources">
     <p class="kicker">Sources &amp; scope</p>
     <div class="credits">
-      <div>
-        <h2>Research</h2>
-        <p>Independent implementation of the radial CLUMI+ method described by <a href="https://doi.org/10.3847/1538-4357/aded91">Umetsu et al. (2025)</a> · <a href="https://arxiv.org/abs/2505.04694">arXiv</a>.</p>
-        <p>The bundled profiles are synthetic. The experiment does not fit the Hubble image or reproduce the published Abell 2261 results. Radial averages discard direction. Lensing measures the effect of all gravitating matter.</p>
+      <div id="paper">
+        <h2>Original research</h2>
+        <p>Keiichi Umetsu, Michele Pizzardo, Antonaldo Diaferio and Margaret J. Geller (2025). <a href="https://doi.org/10.3847/1538-4357/aded91"><cite>Cluster Lensing Mass Inversion (CLUMI+): Combining Dynamics and Weak Lensing around Galaxy Clusters</cite></a>. The Astrophysical Journal, 990, 70.</p>
+        <p><a href="https://arxiv.org/html/2505.04694v2">Read the paper</a> · <a href="https://arxiv.org/pdf/2505.04694v2">PDF</a></p>
+        <p>CLUMI+ builds on the lensing analyses of <a href="https://doi.org/10.1088/0004-637X/729/2/127">Umetsu et al. (2011)</a> and <a href="https://doi.org/10.1088/0004-637X/769/1/13">Umetsu (2013)</a>.</p>
       </div>
       <div>
         <h2>Sky image</h2>
@@ -149,12 +196,19 @@
         <p id="scale">At redshift 0.225, one arcsecond spans about 3.73 physical kiloparsecs in the adopted cosmology. The circle marks a radius on the sky. <a href="./IMAGERY.md">Image processing &amp; attribution</a></p>
       </div>
       <div>
-        <h2>Software</h2>
-        <p><a href="https://github.com/Biglup/cluster-mass-inversion">Cluster Mass Inversion</a> runs locally in your browser using WebAssembly.</p>
-        <p>© 2026 Angel Castillo. Original software under the <a href="./LICENSE">Apache 2.0 license</a>. No endorsement by the authors, telescope teams or archives is implied.</p>
+        <h2>Scope of the experiment</h2>
+        <p>In <a href="https://arxiv.org/html/2505.04694v2#S6">Section VI</a>, the researchers combined lensing and spectroscopic observations of Abell 2261. This independent demonstration fits synthetic profiles or calibrated data you supply. It does not extract measurements from the photograph or reproduce the authors’ cluster analysis.</p>
+        <p>Radial averaging discards direction. The plots describe mass as a function of distance from the center. They cannot locate individual dark matter clumps.</p>
       </div>
     </div>
-    <a href="#sky" class="return">Back to sky ↑</a>
+    <div class="colophon">
+      <a href="https://biglup.io/"><img width="952" height="186" src="./assets/biglup-logo.png" alt="Biglup Labs"></a>
+      <div>
+        <p>Independent software implementation and interactive guide by Biglup Labs.</p>
+        <p>© 2026 Angel Castillo · <a href="./LICENSE">Apache 2.0</a> · No endorsement by the researchers or their institutions is implied.</p>
+      </div>
+      <a class="return" href="#sky">Back to sky ↑</a>
+    </div>
   </footer>
 </body>
 </html>

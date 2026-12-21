@@ -98,7 +98,9 @@
 #laboratory #lab-radius { flex: 1; min-width: 0; height: 36px; margin: 0; accent-color: var(--turquoise); }
 #laboratory #lab-readout { border-block: 1px solid var(--rule); padding: 14px 0; }
 #laboratory #lab-readout span { display: block; }
-#laboratory #lab-note { margin: 20px 0; max-width: 76ch; }
+#laboratory #lab-note { margin: 20px 0 6px; max-width: 76ch; }
+#laboratory #lab-reference { display: inline-block; margin-bottom: 20px; font-size: .94rem; }
+#laboratory #lab-score { color: var(--paper); }
 #laboratory .table-scroll { overflow-x: auto; }
 #laboratory #lab-table { font: 13px/1.5 var(--mono); width: 100%; border-collapse: collapse; text-align: right; }
 #laboratory #lab-table :is(td, th, caption) { padding: 10px; border-bottom: 1px solid var(--rule); }
