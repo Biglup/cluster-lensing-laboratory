@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
+import { createGuide } from './guide.js';
 import { score } from './vendor/index.js';
 import { readProfile } from './profile.js';
 import { compareApertures, prepareApertures } from './a2261.js';
@@ -27,7 +28,7 @@ function control(id, kind) {
 
 document.getElementById('laboratory').innerHTML = `
   <header>
-    <span class="eyebrow">Interactive laboratory</span>
+    <span class="eyebrow">Cluster Lensing Laboratory</span>
     <h2>Explore the mass profile</h2>
     <p>Compare fits with and without projected escape velocities on synthetic data, or explore published Hubble measurements of <button id="lab-observe">Abell 2261</button>.</p>
   </header>
@@ -113,9 +114,10 @@ document.getElementById('laboratory').innerHTML = `
       <p id="lab-checks"></p>
       <p id="lab-physical"></p>
       <a id="lab-download" download="cluster-inversion.json">Download results ↓</a>
+      <p><a href="#example">Get the code for this example ↑</a></p>
     </div>
   </div>
-  <p class="footnote">Computed on this device · Cluster Mass Inversion 0.1.0 · Imported files stay in your browser</p>`;
+  <p class="footnote">Computed on this device · <a href="#library">Cluster Mass Inversion 0.1.0</a> · Imported files stay in your browser</p>`;
 
 const selector = control('profile', HTMLSelectElement);
 const file = control('file', HTMLInputElement);
@@ -133,6 +135,7 @@ let view;
 let positions;
 let navigation;
 let observed = false;
+const guide = createGuide();
 const resultsButton = control('output', HTMLButtonElement);
 
 /** Set up stable plot controls only when the dataset changes. */
@@ -165,6 +168,7 @@ function stop(message) {
 /** Discard derived outputs whenever their input or sampling run changes. */
 function clearResults() {
   result = null;
+  guide.select(selector.value);
   resultsButton.disabled = true;
   el('hint').hidden = false;
   el('results').hidden = true;
@@ -269,6 +273,7 @@ function offerResults(data, filename) {
   download.download = filename;
   download.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
   el('results').hidden = false;
+  guide.showResult(result);
   resultsButton.disabled = false;
   el('hint').hidden = true;
   show(navigation.selected.results);

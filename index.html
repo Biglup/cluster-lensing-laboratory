@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#070c14">
-  <meta name="description" content="Explore Hubble’s view of Abell 2261, compare published mass estimates with a halo model and try a joint fit on simulated data.">
-  <title>Cluster Lensing Laboratory</title>
+  <meta name="description" content="Use Cluster Mass Inversion, a C11 library for the radial CLUMI+ method. Run a fit in the browser or download a Python or JavaScript example.">
+  <title>Cluster Mass Inversion | Cluster Lensing Laboratory</title>
   <link rel="icon" href="./assets/lens.svg">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./lab.css">
@@ -43,21 +43,21 @@
           Umetsu et al. (2025)
         </a>
         <nav aria-label="Main">
+          <a href="#library">Library</a>
           <a href="#method">Method</a>
           <a href="#laboratory">Laboratory</a>
-          <a href="#library">Library</a>
           <a href="#sources">Sources</a>
         </nav>
       </header>
       <div class="opening">
-        <p class="kicker">An independent guide to CLUMI+</p>
-        <h1>Cluster Lensing<br><em>Laboratory</em></h1>
-        <p class="lead">Weigh a galaxy cluster by the light it bends. Then see what the motions of nearby galaxies tell us about its outer regions.</p>
+        <p class="kicker">Open-source C11 library</p>
+        <h1>Cluster Mass<br><em>Inversion</em></h1>
+        <p class="lead">Infer a galaxy cluster’s mass profile from gravitational lensing and galaxy motions. This library independently implements the radial CLUMI+ method of <a href="#paper">Umetsu et al. (2025)</a>.</p>
         <div class="actions">
-          <a class="run" href="#laboratory">Run experiment
+          <a class="run" href="#library">Use the library
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg>
           </a>
-          <a class="explain" href="#method">How it works
+          <a class="explain" href="#laboratory">Try in browser
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg>
           </a>
         </div>
@@ -80,6 +80,53 @@
           <label for="radius">Aperture radius</label>
           <input id="radius" type="range" min="6" max="30" step="0.1" value="20" aria-describedby="scale">
           <span class="reading" aria-hidden="true"><b id="angle">20.0″</b> <span id="physical">74.6 kpc</span></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="library" aria-labelledby="library-title">
+      <div class="library-grid">
+        <div class="guide">
+          <p class="kicker">Cluster Mass Inversion · v0.1.0</p>
+          <h2 id="library-title">Use the library</h2>
+          <p id="fit-intro">Start with a calibrated radial profile. Fit the lensing measurements alone, then include projected escape velocities and the joint model’s physical constraints. How does the uncertainty change in the outermost ring?</p>
+          <p id="halo-intro" hidden>How much mass does a spherical halo put inside the four Hubble apertures? Use the <a href="https://arxiv.org/html/2505.04694v2#S6.SS2">published halo parameters</a> to predict the enclosed mass at each radius. This example holds the model fixed.</p>
+          <p>The <a href="#laboratory">laboratory</a> runs the C11 solver through WebAssembly. Select a dataset there to update this example, then compare your local results with the plot.</p>
+          <div class="guide-links">
+            <a class="repo" href="https://github.com/Biglup/cluster-mass-inversion">Source &amp; C API</a>
+            <a class="repo" href="https://github.com/Biglup/cluster-mass-inversion/blob/v0.1.0/docs/architecture.md#equation-coverage">Equation coverage</a>
+          </div>
+        </div>
+        <div class="bindings">
+          <h3>Language bindings</h3>
+          <p>Python and TypeScript support posterior sampling. All four bindings can predict observables, compute distances and evaluate spherical mass.</p>
+          <div class="packages">
+            <a href="https://pypi.org/project/cluster-mass-inversion/0.1.0/">Python <span>PyPI</span></a>
+            <a href="https://www.npmjs.com/package/@biglup/cluster-mass-inversion">TypeScript / JavaScript <span>npm</span></a>
+            <a href="https://crates.io/crates/cluster-mass-inversion/0.1.0">Rust <span>crates.io</span></a>
+            <a href="https://github.com/Biglup/cluster-mass-inversion/tree/v0.1.0/bindings/julia">Julia <span>Source v0.1.0</span></a>
+          </div>
+        </div>
+        <div class="recipe" id="example" aria-labelledby="recipe-title">
+          <h3 id="recipe-title">Compare the two fits</h3>
+          <div class="language" role="group" aria-label="Example language">
+            <button type="button" aria-pressed="true" data-lang="py">Python</button>
+            <button type="button" aria-pressed="false" data-lang="js">JavaScript</button>
+            <a id="example-data" download href="./data/weak.json">weak.json ↓</a>
+          </div>
+          <p id="setup"></p>
+          <pre class="install"><code id="install"></code></pre>
+          <div class="listing">
+            <div class="file-bar">
+              <a id="script-file" download>Download script</a>
+              <button id="copy-code" type="button">Copy code</button>
+            </div>
+            <pre tabindex="0" aria-label="Example source"><code id="script-code"></code></pre>
+          </div>
+          <pre class="command"><code id="command"></code></pre>
+          <p id="example-output" role="status"></p>
+          <p id="interpretation"></p>
+          <a class="experiment" href="#laboratory">Open the laboratory ↓</a>
         </div>
       </div>
     </section>
@@ -123,7 +170,7 @@
           <p>We see only one component of motion. The model uses a <a href="https://arxiv.org/html/2505.04694v2#S3.SS2">depletion factor</a> to relate the measured amplitude to the depth of the gravitational potential. These measurements are especially useful in the outskirts, where galaxies are still falling in.</p>
           <h3>Work backwards from the measurements</h3>
           <p>The model divides the sky into a central disk and concentric rings. Each has a value of <a href="https://arxiv.org/html/2505.04694v2#S4.SS2">convergence, κ∞</a>, the surface mass density divided by a reference critical density. Beyond the last ring the model extends the profile with a power law.</p>
-          <p>For each proposed profile, the solver predicts the observations and compares the differences with their measurement errors. Repeating this process samples a range of plausible profiles. To infer enclosed mass from the projected profile, the solver assumes spherical symmetry.</p>
+          <p>For each proposed profile, <a href="#library">Cluster Mass Inversion</a> predicts the observations and compares the differences with their measurement errors. Repeating this process samples a range of plausible profiles. To infer enclosed mass from the projected profile, the solver assumes spherical symmetry.</p>
           <details class="equations">
             <summary>How does the solver weigh the evidence?</summary>
             <p>For each independent measurement, subtract the prediction and divide by the standard error. Square these differences and add them to get χ². A discrepancy of two standard errors contributes four times as much as a discrepancy of one.</p>
@@ -151,34 +198,6 @@
       </div>
     </aside>
 
-    <section id="library" aria-labelledby="library-title">
-      <p class="kicker">Software library</p>
-      <h2 id="library-title">Cluster Mass Inversion</h2>
-      <div class="library-grid">
-        <div>
-          <p>The laboratory runs version 0.1.0 of this independent C11 implementation of the radial CLUMI+ model. The browser runs the same core through WebAssembly. Data stay on your device.</p>
-          <p>Use Python or TypeScript to sample profiles and estimate uncertainty. Rust and Julia also support forward predictions, spherical masses and distances.</p>
-          <a class="repo" href="https://github.com/Biglup/cluster-mass-inversion">Source and C API</a>
-          <a class="repo" href="https://github.com/Biglup/cluster-mass-inversion/blob/v0.1.0/docs/architecture.md#equation-coverage">Equation coverage</a>
-        </div>
-        <div class="packages">
-          <a href="https://pypi.org/project/cluster-mass-inversion/0.1.0/">Python <span>PyPI</span></a>
-          <a href="https://www.npmjs.com/package/@biglup/cluster-mass-inversion">TypeScript / JavaScript <span>npm</span></a>
-          <a href="https://crates.io/crates/cluster-mass-inversion/0.1.0">Rust <span>crates.io</span></a>
-          <a href="https://github.com/Biglup/cluster-mass-inversion/tree/v0.1.0/bindings/julia">Julia <span>Source v0.1.0</span></a>
-        </div>
-      </div>
-      <details>
-        <summary>Run the same comparison in Python</summary>
-        <p>Install <code>python3 -m pip install cluster-mass-inversion==0.1.0</code> in a virtual environment. Download <a href="./data/weak.json" download>weak.json</a> to your working directory. This prints the outermost precision ratio, about 1.16 for this example.</p>
-        <pre><code>from cmi import fit, load
-
-profile = load("weak.json")
-lens = fit(profile, velocities=False)
-joint = fit(profile)
-print(lens["sigma"][-1] / joint["sigma"][-1])</code></pre>
-      </details>
-    </section>
   </main>
 
   <footer id="sources">

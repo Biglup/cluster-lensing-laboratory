@@ -1,6 +1,8 @@
 # Cluster Lensing Laboratory
 
-Explore Abell 2261 through a Hubble image and four published estimates of its projected mass. Compare those estimates with a spherical halo model. For synthetic profiles and complete imported profiles, compare a lensing fit with a joint fit that also uses projected escape amplitudes. [Cluster Mass Inversion](https://github.com/Biglup/cluster-mass-inversion) (CMI) runs in the browser, with sampling in a Web Worker. No server processes measurements.
+This site introduces [Cluster Mass Inversion](https://github.com/Biglup/cluster-mass-inversion) (CMI), an open-source C11 library for inferring radial mass profiles from gravitational lensing and galaxy motions.
+
+Explore Abell 2261 through a Hubble image and four published estimates of its projected mass. Compare those estimates with a spherical halo model. For synthetic profiles and complete imported profiles, compare a lensing fit with a joint fit that also uses projected escape amplitudes. CMI runs in the browser, with sampling in a Web Worker. No server processes measurements.
 
 Keiichi Umetsu, Michele Pizzardo, Antonaldo Diaferio and Margaret J. Geller developed CLUMI+. Their [2025 paper in The Astrophysical Journal, 990, 70](https://doi.org/10.3847/1538-4357/aded91) describes the method. Biglup Labs built this independent software implementation and guide. The Hubble image serves as context for the published measurements. This project has no implied endorsement from the researchers or their institutions.
 
@@ -19,6 +21,21 @@ Run the numerical and interface logic tests with Node.js 18 or newer.
 ```sh
 node --test tests/*.mjs
 ```
+
+## Use the library
+
+Open [Use the library](http://localhost:8000/#library) to download a Python or JavaScript example. Select a dataset in the laboratory to change both scripts. After a run, **Get the code for this example** takes you directly to the script and the corresponding browser result.
+
+Save the script and JSON in one folder. Run the displayed installation command in a Python virtual environment or a Node.js 18+ project, then run the script from that folder. Both examples target CMI 0.1.0.
+
+| Data | Scripts | Quantity to compare |
+| --- | --- | --- |
+| Weak | `compare.py` or `compare.mjs` | Outermost precision ratio, 1.162 to three decimals |
+| Full | `compare.py` or `compare.mjs` | Outermost precision ratio, 1.138 to three decimals |
+| Abell 2261 | `apertures.py` or `apertures.mjs` | Four projected masses for the fixed NFW model |
+| Imported JSON | `compare.py` or `compare.mjs` | Outermost precision ratio for your own input |
+
+The scripts reproduce one comparison from the plots. The browser also computes diagnostics and, for the two fits, spherical mass bands. For local imports the generated scripts use the placeholder `profile.json`. Save a copy of your file under that name. The scripts contain no imported measurements or original file names.
 
 ## Explore observed data from Abell 2261
 
